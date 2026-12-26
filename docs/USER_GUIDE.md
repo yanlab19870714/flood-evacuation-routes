@@ -4,6 +4,7 @@
 
 - [Steps](#steps)
 - [The screen](#the-screen)
+- [On a phone](#on-a-phone)
 - [What the colors mean](#what-the-colors-mean)
 - [How results are worked out](#how-results-are-worked-out)
 - [Limits](#limits)
@@ -68,6 +69,24 @@ Change **Impassable at** in the top bar, or use the 3, 6 and 12 inch buttons. Th
 
 The small arrows at the inner edge of each panel hide or show it. The button at the lower right of the map
 changes the background map.
+
+## On a phone
+
+On a small screen the same page switches to a phone layout. The map fills the screen, and the panels open from the
+bottom through three tabs:
+
+| Tab | What it holds |
+|---|---|
+| Route | Start, stops, destination, options and results. Swipe sideways to compare routes. |
+| Layers | The impassable depth, and the parts of the map to show. |
+| Area | The flood map, the study area and its margin. |
+
+- Drag the handle at the top of the panel to resize it. Tap the open tab to hide the panel.
+- The round target button next to Start uses your current location. It appears only where the browser allows it:
+  on a secure (https) address, or on the computer running the tool.
+
+For now the tool can be opened only on the computer that runs it. To preview the phone layout there in Chrome, press
+Cmd+Option+I and then Cmd+Shift+M (Mac), or F12 and then Ctrl+Shift+M (Windows).
 
 ## What the colors mean
 

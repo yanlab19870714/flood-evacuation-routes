@@ -4,7 +4,7 @@ A map tool for planning evacuation by road during a flood. It overlays a flood d
 OpenStreetMap road network, removes the road sections that are too deep to drive, and finds the fastest
 dry routes between places. It also shows which roads are cut off with no way out.
 
-It runs on your own computer and you use it in a web browser.
+It runs on your own computer and you use it in a web browser. The page has a desktop layout and a phone layout.
 
 **This is a planning aid, not live guidance.** Please read [the limits](docs/USER_GUIDE.md#limits) before using results.
 
@@ -71,6 +71,19 @@ The address works only on the computer running the tool. Nobody else on the netw
 3. Compare the routes listed on the right.
 
 The [user guide](docs/USER_GUIDE.md) explains every control, how results are worked out, and the limits.
+
+## 5. See the phone layout
+
+On a small screen the page switches to a phone layout by itself: a full-screen map, with panels that open from the
+bottom. A real phone cannot open the tool yet, because it runs only on your own computer. You can preview the phone
+layout there in Chrome:
+
+1. Open http://127.0.0.1:8000.
+2. Press Cmd+Option+I (Mac) or F12 (Windows) to open the developer tools.
+3. Press Cmd+Shift+M (Mac) or Ctrl+Shift+M (Windows) to turn on the phone view.
+4. Choose a phone, such as an iPhone, from the list above the page, then refresh the page.
+
+Repeat step 3 to go back to the desktop layout. The [user guide](docs/USER_GUIDE.md#on-a-phone) explains the phone controls.
 
 ## If something goes wrong
 

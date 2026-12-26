@@ -1,5 +1,4 @@
 "use strict";
-const $ = id => document.getElementById(id);
 const IN = { safe: "#56616d", near: "#e0a100", isolated: "#c62828", flooded: "#1565c0", unknown: "#a08bb5", bridge: "#8e24aa" };
 const LAYERS = [
   ["flood", "Flood extent (darker is deeper)", "#4292c6", true, "fill"],
@@ -53,7 +52,6 @@ const inches = () => Math.min(120, Math.max(0.5, +$("inches").value || 3));
 const safeM = () => Math.min(5000, Math.max(0, +$("safe").value || 0));
 
 for (const side of ["left", "right"]) $("toggle-" + side).onclick = () => $(side).classList.toggle("closed");
-if (innerWidth < 800) $("right").classList.add("closed");
 
 /* ---- flood folder and study area ---- */
 async function showCoverage() {
@@ -83,14 +81,12 @@ function atLeast([w, s, e, n], km) {
   const y = Math.max(0, km / 111.32 - (n - s)) / 2, x = Math.max(0, km / (111.32 * Math.cos((s + n) * Math.PI / 360)) - (e - w)) / 2;
   return [w - x, s - y, e + x, n + y];
 }
-function fitBox() {
-  const w = $("left").classList.contains("closed") ? 20 : 310, r = $("right").classList.contains("closed") ? 20 : 310;
-  map.fitBounds(boxLayer.getBounds(), innerWidth < 800 ? {} : { paddingTopLeft: [w, 10], paddingBottomRight: [r, 10] });
-}
+function fitBox() { map.fitBounds(boxLayer.getBounds(), mapPadding()); }
 $("search").onsubmit = async ev => {
   ev.preventDefault();
   const q = $("q").value.trim(), box = $("results");
   if (!q) return;
+  $("q").blur();
   box.hidden = false;
   box.replaceChildren(el("p", "muted", "Searching…"));
   try {
@@ -106,10 +102,13 @@ addEventListener("keydown", e => { if (e.key === "Escape") { $("results").hidden
 map.on("mousedown", () => { $("results").hidden = true; });
 
 function stopDrawing() {
+  if (!drawing) return;
   drawing?.rect?.remove();
   drawing = null;
   map.dragging.enable();
   $("draw").classList.remove("on");
+  $("map").classList.remove("drawing");
+  showBar();
   updatePick();
 }
 $("draw").onclick = () => {
@@ -117,18 +116,26 @@ $("draw").onclick = () => {
   drawing = {};
   map.dragging.disable();
   $("draw").classList.add("on");
+  $("map").classList.add("drawing");
   $("area-status").textContent = "Drag on the map to draw the study area.";
+  if (phone.matches) { setSheet("closed"); showBar("Drag across the map to draw the study area.", () => { stopDrawing(); setSheet("half", "area"); }); }
   updatePick();
 };
-map.on("mousedown", e => { if (drawing) drawing.a = e.latlng; });
-map.on("mousemove", e => {
-  if (!drawing?.a) return;
-  drawing.b = e.latlng;
+const mapBox = $("map");
+mapBox.addEventListener("pointerdown", e => {
+  if (!drawing || !e.isPrimary || e.target.closest(".leaflet-control")) return;
+  drawing.a = map.mouseEventToLatLng(e);
+  mapBox.setPointerCapture(e.pointerId);
+});
+mapBox.addEventListener("pointermove", e => {
+  if (!drawing?.a || !e.isPrimary) return;
+  drawing.b = map.mouseEventToLatLng(e);
   const b = L.latLngBounds(drawing.a, drawing.b);
   drawing.rect ? drawing.rect.setBounds(b) : drawing.rect = L.rectangle(b, { color: "#1d2733", weight: 2, interactive: false }).addTo(map);
 });
-map.on("mouseup", () => {
-  if (!drawing?.b) return;
+mapBox.addEventListener("pointercancel", () => { if (drawing) { drawing.rect?.remove(); drawing = {}; } });
+mapBox.addEventListener("pointerup", e => {
+  if (!drawing?.b || !e.isPrimary) return;
   const b = L.latLngBounds(drawing.a, drawing.b);
   stopDrawing();
   drewAt = Date.now();
@@ -143,6 +150,7 @@ async function loadArea() {
   loading = true;
   $("load").disabled = $("draw").disabled = $("folder").disabled = true;
   const status = $("area-status");
+  if (phone.matches) { setSheet("closed"); showBar("Loading the study area…"); }
   try {
     const { job } = await api("/api/area", { folder: $("folder").value, bbox, buffer_km: Math.min(30, Math.max(0, +$("buffer").value || 0)) });
     let j;
@@ -150,6 +158,7 @@ async function loadArea() {
       await new Promise(r => setTimeout(r, 700));
       j = await api("/api/job/" + job);
       status.textContent = j.message + "…";
+      if (phone.matches) showBar(j.message + "…");
     } while (j.status === "running");
     if (j.status === "error") throw new Error(j.message);
     area = j.area;
@@ -157,13 +166,16 @@ async function loadArea() {
     groups.roads.clearLayers();
     coverageLayer?.remove();
     status.textContent = `${area.roads.toLocaleString()} road segments loaded.` + (area.missing > 0.001 ? ` ${(area.missing * 100).toFixed(1)}% of the area has no flood data and is treated as dry.` : "");
+    if (phone.matches) setSheet("half", "route");
     fitBox();
     if (map.hasLayer(groups.roads)) loadRoads();
+    if (phone.matches) showBar("Working out flooded roads…");
     await refresh();
-  } catch (e) { status.textContent = e.message; }
+  } catch (e) { status.textContent = e.message; if (phone.matches) setSheet("half", "area"); }
   finally {
     $("load").disabled = $("draw").disabled = $("folder").disabled = false;
     loading = false;
+    showBar();
     renderPoints();
     if (loadAgain) { loadAgain = false; loadArea(); }
   }
@@ -203,7 +215,7 @@ let timer;
 const later = () => { clearTimeout(timer); timer = setTimeout(refresh, 350); };
 $("inches").oninput = $("safe").oninput = later;
 $("bridges").onchange = refresh;
-$("k").onchange = findRoute;
+$("k").onchange = () => findRoute();
 document.querySelectorAll("#presets button").forEach(b => b.onclick = () => { $("inches").value = b.dataset.in; refresh(); });
 
 /* ---- points ---- */
@@ -220,9 +232,24 @@ function renderPoints() {
     pick.title = "Set on the map";
     pick.setAttribute("aria-label", "Set " + label(i) + " on the map");
     pick.disabled = !area;
-    pick.onclick = () => { active = active === i ? null : i; renderPoints(); };
+    pick.onclick = () => {
+      active = active === i && !phone.matches ? null : i;
+      renderPoints();
+      if (phone.matches) { setSheet("closed"); showBar(`Tap the map to set ${label(i).toLowerCase()}.`, () => { showBar(); setSheet("half", "route"); }); }
+    };
     form.onsubmit = ev => { ev.preventDefault(); findAddress(p); };
-    form.append(el("span", "pin", letter(i)), input, pick);
+    form.append(el("span", "pin", letter(i)), input);
+    if (i === 0 && isSecureContext && navigator.geolocation) {
+      const here = el("button", "locate");
+      here.type = "button";
+      here.disabled = !area;
+      here.title = "Use my location";
+      here.setAttribute("aria-label", "Use my location as the start");
+      here.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>';
+      here.onclick = () => useLocation(p);
+      form.append(here);
+    }
+    form.append(pick);
     if (i > 0 && i < points.length - 1) {
       const x = el("button", "", "×");
       x.type = "button";
@@ -244,8 +271,19 @@ function renderPoints() {
   }));
   $("add-stop").disabled = !area || points.length >= 8;
   $("clear").disabled = !points.some(p => p.at);
-  $("hint").textContent = !area ? "Load a study area first." : active != null ? `Type an address and press Enter, or click the map to set ${label(active).toLowerCase()}.` : "Drag a marker to change the route.";
+  $("hint").textContent = !area ? "Load a study area first." : active != null ? `Type an address and press Enter, or ${phone.matches ? "choose Map" : "click the map"} to set ${label(active).toLowerCase()}.` : "Drag a marker to change the route.";
   updatePick();
+}
+function useLocation(p) {
+  const say = text => { p.note = text; if (points.includes(p)) renderPoints(); };
+  p.found = null;
+  say("Finding your location…");
+  navigator.geolocation.getCurrentPosition(({ coords: c }) => {
+    const [w, s, e, n] = area.bbox;
+    if (c.longitude < w || c.longitude > e || c.latitude < s || c.latitude > n) return say("You are outside the study area. Load the area you are in to start from here.");
+    if (points.includes(p)) place(p, L.latLng(c.latitude, c.longitude), "My location");
+  }, err => say(err.code === 1 ? "Location is blocked for this page. Allow it in your browser, or type an address." : "Your location could not be found. Type an address instead."),
+  { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
 }
 async function findAddress(p) {
   const q = (p.text || "").trim();
@@ -254,7 +292,7 @@ async function findAddress(p) {
   try {
     const hits = await api(`/api/area/${area.id}/geocode?q=${encodeURIComponent(q)}`);
     p.found = hits;
-    p.note = !hits.length ? "No match. Add the city and state, or click the map."
+    p.note = !hits.length ? `No match. Add the city and state, or ${tapWord()} the map.`
       : hits.some(h => h.inside) ? null : "Only found outside the study area. Load a larger area to use it.";
   } catch (e) { p.note = e.message; }
   if (points.includes(p)) renderPoints();
@@ -268,9 +306,10 @@ function place(p, at, text) {
   }
   nextActive();
   renderPoints();
-  findRoute();
+  if (phone.matches) { showBar(); setSheet("half", "route"); }
+  findRoute(true);
 }
-const icon = i => L.divIcon({ className: "", html: `<span class="pin">${letter(i)}</span>`, iconSize: [24, 24], iconAnchor: [12, 12] });
+const icon = i => L.divIcon({ className: "", html: `<span class="pin">${letter(i)}</span>`, iconSize: phone.matches ? [32, 32] : [24, 24], iconAnchor: phone.matches ? [16, 16] : [12, 12] });
 function nextActive() { const i = points.findIndex(p => !p.at); active = i < 0 ? null : i; }
 map.on("click", e => {
   if (drawing || !area || active == null || Date.now() - drewAt < 300) return;
@@ -281,19 +320,24 @@ $("clear").onclick = () => { points.forEach(p => p.marker?.remove()); points = [
 
 /* ---- routes ---- */
 function clearRoutes() { routeSeq++; result = null; groups.routes.clearLayers(); $("out").replaceChildren(); }
-async function findRoute() {
+async function findRoute(moved) {
   if (!area || !points.every(p => p.at)) return clearRoutes();
   const seq = ++routeSeq;
-  $("out").replaceChildren(el("p", "muted", "Finding routes…"));
+  if (!$("out").children.length || !phone.matches) $("out").replaceChildren(el("p", "muted", "Finding routes…"));
   try {
     const r = await api(`/api/area/${area.id}/route`, { points: points.map(p => [p.at.lat, p.at.lng]), inches: inches(), bridges_flood: $("bridges").checked, safe_m: safeM(), k: +$("k").value });
     if (seq !== routeSeq) return;
     result = r; chosen = 0; showRoutes();
+    if (phone.matches && moved === true) { $("right").scrollTop = 0; fitRoutes(); }
   } catch (e) {
     if (seq !== routeSeq) return;
     groups.routes.clearLayers();
     $("out").replaceChildren(el("p", "note red", e.message));
   }
+}
+function fitRoutes() {
+  const lines = [...result.routes, ...(result.fallback ? [result.fallback] : [])].flatMap(x => x.line);
+  map.fitBounds(L.latLngBounds([...lines, ...points.map(p => p.at)]), { ...mapPadding(), maxZoom: 16 });
 }
 const SAFETY = {
   green: d => `Destination looks safe: ${d == null ? "no flood water in this area" : miles(d) + " from flood water"}.`,
@@ -324,14 +368,16 @@ function showRoutes() {
     L.polyline(r.routes[i].line, { color: "#fff", weight: on ? 9 : 7, opacity: 0.9, interactive: false, pane: "routes", renderer: routeRenderer }).addTo(g);
     L.polyline(r.routes[i].line, { color: on ? "#111" : "#8a94a0", weight: on ? 5 : 4, pane: "routes", renderer: routeRenderer, bubblingMouseEvents: false }).on("click", () => { chosen = i; showRoutes(); }).addTo(g);
   }
+  const cards = el("div", "routes");
   r.routes.forEach((x, i) => {
     const b = el("button", "route" + (i === chosen ? " on" : ""));
     b.setAttribute("aria-pressed", i === chosen);
     const main = [...x.legs.flatMap(l => l.streets)].sort((p, q) => q.meters - p.meters)[0];
     b.append(el("b", "", time(x.seconds)), ` · ${miles(x.meters)}`, el("div", "muted", main ? "via " + main.name : "You are already there"));
     b.onclick = () => { chosen = i; showRoutes(); };
-    out.append(b);
+    cards.append(b);
   });
+  if (r.routes.length) out.append(cards);
   if (r.routes.length) {
     if (r.routes.length < +$("k").value) out.append(el("p", "muted", r.routes.length === 1 ? "No clearly different second route exists." : `Only ${r.routes.length} clearly different routes exist.`));
     const d = el("details"); d.append(el("summary", "", "Streets on this route"));

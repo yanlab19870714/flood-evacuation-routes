@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Flood Evacuation Routes</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="vendor/leaflet.css">
@@ -14,12 +14,14 @@
   <form id="search"><input id="q" type="search" placeholder="Find a county or city" aria-label="Find a county or city"><button>Search</button></form>
   <div id="results" hidden></div>
   <span class="grow"></span>
-  <label>Impassable at <input id="inches" type="number" min="0.5" max="120" step="0.5" value="3"> in</label>
-  <span id="presets"><button data-in="3">3</button><button data-in="6">6</button><button data-in="12">12</button></span>
+  <div id="depth"><label>Impassable at <input id="inches" type="number" min="0.5" max="120" step="0.5" value="3"> in</label>
+  <span id="presets"><button data-in="3">3</button><button data-in="6">6</button><button data-in="12">12</button></span></div>
 </header>
 <main>
   <div id="map"></div>
+  <div id="bar" role="status" hidden><span id="bar-text"></span><button id="bar-cancel" type="button">Cancel</button></div>
   <aside id="left" class="panel">
+    <div id="sec-area">
     <h2>Flood data</h2>
     <label class="block">Folder <select id="folder"></select></label>
     <p id="coverage" class="muted"></p>
@@ -28,8 +30,11 @@
     <div class="row"><button id="draw">Draw box</button><button id="load" disabled>Reload</button></div>
     <label class="block">Extra margin <input id="buffer" type="number" min="0" max="30" step="1" value="3"> km</label>
     <p id="area-status" role="status" class="muted"></p>
+    </div>
+    <div id="sec-layers">
     <h2>Layers</h2>
     <div id="layers"></div>
+    </div>
   </aside>
   <button id="toggle-left" class="toggle" aria-label="Toggle data panel"></button>
   <aside id="right" class="panel">
@@ -46,8 +51,15 @@
     <div id="stats"></div>
   </aside>
   <button id="toggle-right" class="toggle" aria-label="Toggle route panel"></button>
+  <button id="grab" type="button"></button>
 </main>
+<nav id="tabs" aria-label="Panels">
+  <button type="button" data-tab="route">Route</button>
+  <button type="button" data-tab="layers">Layers</button>
+  <button type="button" data-tab="area">Area</button>
+</nav>
 <script src="vendor/leaflet.js"></script>
+<script src="phone.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
