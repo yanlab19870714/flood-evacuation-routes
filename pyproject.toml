@@ -1,0 +1,19 @@
+[project]
+name = "floodroute"
+version = "0.1.0"
+description = "Flood evacuation routing on OpenStreetMap roads and Fathom flood depth rasters"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+  "fastapi", "uvicorn", "rasterio", "osmnx>=2.0", "networkx", "shapely>=2",
+  "numpy", "scipy", "pillow", "pyproj", "requests",
+]
+
+[dependency-groups]
+dev = ["pytest", "httpx", "playwright"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

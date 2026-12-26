@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flood Evacuation Routes</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <strong>Flood Evacuation Routes</strong>
+  <form id="search"><input id="q" type="search" placeholder="Find a county or city" aria-label="Find a county or city"><button>Search</button></form>
+  <div id="results" hidden></div>
+  <span class="grow"></span>
+  <label>Impassable at <input id="inches" type="number" min="0.5" max="120" step="0.5" value="3"> in</label>
+  <span id="presets"><button data-in="3">3</button><button data-in="6">6</button><button data-in="12">12</button></span>
+</header>
+<main>
+  <div id="map"></div>
+  <aside id="left" class="panel">
+    <h2>Flood data</h2>
+    <label class="block">Folder <select id="folder"></select></label>
+    <p id="coverage" class="muted"></p>
+    <h2>Study area</h2>
+    <p class="muted">Search for a county or city above, or draw a box. Its roads load right away.</p>
+    <div class="row"><button id="draw">Draw box</button><button id="load" disabled>Reload</button></div>
+    <label class="block">Extra margin <input id="buffer" type="number" min="0" max="30" step="1" value="3"> km</label>
+    <p id="area-status" role="status" class="muted"></p>
+    <h2>Layers</h2>
+    <div id="layers"></div>
+  </aside>
+  <button id="toggle-left" class="toggle" aria-label="Toggle data panel"></button>
+  <aside id="right" class="panel">
+    <h2>Plan a route</h2>
+    <p id="hint" class="muted">Load a study area first.</p>
+    <ol id="points"></ol>
+    <div class="row"><button id="add-stop" disabled>Add stop</button><button id="clear" disabled>Clear</button></div>
+    <details><summary>Options</summary>
+      <label class="block"><input id="bridges" type="checkbox"> Treat bridges over deep water as flooded</label>
+      <label class="block">Safe when at least <input id="safe" type="number" min="0" max="5000" step="50" value="150"> m from flood water</label>
+      <label class="block">Routes to show <select id="k"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+    </details>
+    <div id="out" aria-live="polite"></div>
+    <div id="stats"></div>
+  </aside>
+  <button id="toggle-right" class="toggle" aria-label="Toggle route panel"></button>
+</main>
+<script src="vendor/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

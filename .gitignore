@@ -1,0 +1,14 @@
+.venv/
+.cache/
+__pycache__/
+.pytest_cache/
+.DS_Store
+.claude/
+
+# Flood data is licensed and large. Never commit it.
+data/*
+!data/README.md
+*.tif
+*.tif.*
+*.zip
+note.txt
