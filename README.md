@@ -40,8 +40,8 @@ data/
       ...
 ```
 
-- Subfolders are read too. **Keep `Outside`**: the main fluvial folder covers the Great Lakes region, and
-  `Outside` holds the rest of the country, including the southern edge of Monroe County, Indiana.
+- **Keep `Outside`.** The main fluvial folder covers only the Great Lakes region. `Outside` holds the rest of the
+  country, including all of Indiana south of 39°N. The tool reads both together.
 - To add another scenario, such as 1in1000, add another folder. It then appears in the tool's Folder list.
 - Only the `.tif` files are needed. The `.ovr` and `.aux.xml` files are ignored.
 - To keep the data somewhere else, see [Settings](#settings).
